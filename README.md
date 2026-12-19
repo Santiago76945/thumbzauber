@@ -2,7 +2,7 @@
 
 Editor de miniaturas para YouTube por capas, 100% en el navegador.
 
-1. **Fondo** (obligatorio) · 2. **Sujeto** (opcional) · 3. **Marco** degradado · 4. **Logo** (opcional) · 5. **Texto** (opcional, Cooper Black, máx. 25% de alto, una sola línea)
+1. **Fondo** (obligatorio) · 2. **Sujeto** (opcional) · 3. **Marco** degradado · 4. **Logo** (opcional) · 5. **En vivo** (opcional: indicador LIVE estilo TK o pastilla roja) · 6. **Texto** (opcional, Cooper Black, máx. 25% de alto, una sola línea)
 
 - Mover: arrastrar · Escalar: esquinas o rueda del mouse (siempre manteniendo proporción)
 - `Ctrl+V` pega una imagen en la capa seleccionada · `Ctrl+Z / Ctrl+Y` deshacer/rehacer · `Ctrl+S` guardar proyecto

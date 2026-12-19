@@ -51,7 +51,7 @@
 
     <aside class="panel">
       <div class="layer" data-layer="text">
-        <header><span class="num">5</span>Texto <small>opcional</small></header>
+        <header><span class="num">6</span>Texto <small>opcional</small></header>
         <div class="body">
           <input id="textInput" type="text" placeholder="Escribí el título…" maxlength="80" autocomplete="off">
           <label class="check"><input type="checkbox" id="textOutline"> Contorno y sombra</label>
@@ -61,6 +61,23 @@
             <button id="btnFont" class="link">Usar otra fuente…</button>
             <button id="btnFontReset" class="link" hidden>Quitar</button>
           </div>
+        </div>
+      </div>
+
+      <div class="layer selectable" data-layer="live">
+        <header><span class="num">5</span>En vivo <small>opcional</small>
+          <label class="check right" onclick="event.stopPropagation()"><input type="checkbox" id="liveVisible"> visible</label>
+        </header>
+        <div class="body buttons">
+          <select id="liveStyle" title="Estilo del indicador">
+            <option value="tk">Estilo TK</option>
+            <option value="red">Pastilla roja</option>
+          </select>
+          <select id="liveLabel" title="Texto del indicador">
+            <option>LIVE</option>
+            <option>EN VIVO</option>
+          </select>
+          <button id="btnLivePos">Posición por defecto</button>
         </div>
       </div>
 

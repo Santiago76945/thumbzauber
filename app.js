@@ -10,6 +10,8 @@ const TEXT_SIZE = 0.25;          // altura máxima del texto: 25% de la composic
 const TEXT_SIDE_PAD = 40;        // aire a los costados del texto (además del marco)
 const DEFAULT_FRAME = { thickness: 16, radius: 26, angle: 180, colorA: '#ff5a00', colorB: '#ffc400' };
 const DEFAULT_LOGO_BOX = { x: 44, y: 36, w: 130, h: 130 };
+const DEFAULT_LIVE_BOX = { x: 44, h: 110 }; // abajo a la izquierda, donde suele ir el texto
+const liveDefaultY = () => H - 44 - DEFAULT_LIVE_BOX.h;
 const FILE_FORMAT = 'thumbzauber';
 
 const $ = (id) => document.getElementById(id);
@@ -71,6 +73,7 @@ function freshState() {
     subject: null,
     logo: { visible: true, src: userLogo, nw: 1, nh: 1, ...DEFAULT_LOGO_BOX },
     text: { value: '', outline: true, baseline: 0.9 },
+    live: { visible: false, style: 'tk', label: 'LIVE', x: DEFAULT_LIVE_BOX.x, y: liveDefaultY(), w: 300, h: DEFAULT_LIVE_BOX.h },
     frame: { ...DEFAULT_FRAME, ...(prefs.load().frame || {}) },
   };
 }
@@ -85,6 +88,7 @@ function normalize(s) {
     subject: img(s.subject),
     logo: { ...base.logo, ...(s.logo || {}) },
     text: { ...base.text, ...(s.text || {}) },
+    live: { ...base.live, ...(s.live || {}) },
     frame: { ...base.frame, ...(s.frame || {}) },
   };
 }
@@ -96,6 +100,7 @@ const snapshot = (s) => ({
   subject: s.subject && { ...s.subject },
   logo: { ...s.logo },
   text: { ...s.text },
+  live: { ...s.live },
   frame: { ...s.frame },
 });
 
@@ -313,6 +318,67 @@ function drawFrame(g) {
   g.restore();
 }
 
+/* ---- indicador EN VIVO ----
+   Diseño "tk": pastilla negra con aro degradado (como el logo), ícono de transmisión
+   con el mismo degradado y el texto en la fuente del canal. "red": la pastilla clásica. */
+const LIVE_H = 100; // alto de referencia del diseño
+const measureCtx = document.createElement('canvas').getContext('2d');
+function liveFont(style) {
+  return style === 'red' ? '800 60px system-ui, "Segoe UI", Roboto, sans-serif' : `60px ${FONT_STACK}`;
+}
+function liveLayout(L) {
+  measureCtx.font = liveFont(L.style);
+  const tw = measureCtx.measureText(L.label).width;
+  const iconCx = 70, textX = 128;
+  return { iconCx, textX, width: textX + tw + 44 };
+}
+function syncLiveBox() {
+  const L = state.live;
+  L.w = L.h * (liveLayout(L).width / LIVE_H);
+}
+function broadcastIcon(g, cx, cy, paint, lw) {
+  g.fillStyle = paint; g.strokeStyle = paint;
+  g.lineWidth = lw; g.lineCap = 'round';
+  g.beginPath(); g.arc(cx, cy, 11, 0, Math.PI * 2); g.fill();
+  for (const r of [24, 37]) {
+    const a = r === 24 ? 0.85 : 0.75;
+    g.beginPath(); g.arc(cx, cy, r, -a, a); g.stroke();
+    g.beginPath(); g.arc(cx, cy, r, Math.PI - a, Math.PI + a); g.stroke();
+  }
+}
+function drawLive(g) {
+  const L = state.live;
+  if (!L.visible) return;
+  syncLiveBox();
+  const { iconCx, textX, width } = liveLayout(L);
+  const k = L.h / LIVE_H, cy = LIVE_H / 2;
+  g.save();
+  g.translate(L.x, L.y);
+  g.scale(k, k);
+  const pill = () => { g.beginPath(); roundRectPath(g, 0, 0, width, LIVE_H, LIVE_H / 2); };
+  g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 18; g.shadowOffsetY = 4;
+  if (L.style === 'red') {
+    pill(); g.fillStyle = '#e1001a'; g.fill();
+    g.shadowColor = 'transparent';
+    broadcastIcon(g, iconCx, cy, '#fff', 7);
+    g.fillStyle = '#fff';
+  } else {
+    const grad = g.createLinearGradient(0, 0, 0, LIVE_H);
+    grad.addColorStop(0, state.frame.colorA);
+    grad.addColorStop(1, state.frame.colorB);
+    pill(); g.fillStyle = '#0d0d0d'; g.fill();
+    g.shadowColor = 'transparent';
+    g.beginPath(); roundRectPath(g, 4, 4, width - 8, LIVE_H - 8, (LIVE_H - 8) / 2);
+    g.strokeStyle = grad; g.lineWidth = 8; g.stroke();
+    broadcastIcon(g, iconCx, cy, grad, 7);
+    g.fillStyle = '#fff';
+  }
+  g.font = liveFont(L.style);
+  g.textBaseline = 'middle';
+  g.fillText(L.label, textX, cy + (L.style === 'red' ? 3 : 4));
+  g.restore();
+}
+
 function textLayout(g) {
   const value = state.text.value.trim();
   if (!value) return null;
@@ -355,6 +421,7 @@ function drawComposition(g) {
   drawImageLayer(g, state.subject, state.subject && state.subject.flip);
   drawFrame(g);
   if (state.logo.visible) drawImageLayer(g, state.logo);
+  drawLive(g);
   drawText(g);
   g.restore();
 }
@@ -443,6 +510,7 @@ function layerObj(id) {
   if (id === 'bg') return state.bg;
   if (id === 'subject') return state.subject;
   if (id === 'logo') return state.logo.visible && state.logo.src ? state.logo : null;
+  if (id === 'live') { if (!state.live.visible) return null; syncLiveBox(); return state.live; }
   return null;
 }
 const corners = (L) => [[L.x, L.y], [L.x + L.w, L.y], [L.x, L.y + L.h], [L.x + L.w, L.y + L.h]];
@@ -460,7 +528,7 @@ function handleAt(L, p) {
   return -1;
 }
 function pickLayer(p) {
-  for (const id of ['logo', 'subject', 'bg']) if (inside(layerObj(id), p)) return id;
+  for (const id of ['live', 'logo', 'subject', 'bg']) if (inside(layerObj(id), p)) return id;
   return null;
 }
 
@@ -694,6 +762,18 @@ $('btnLogoPos').onclick = () => {
   syncUI(); requestRender(); commit();
 };
 
+$('liveVisible').onchange = (e) => {
+  state.live.visible = e.target.checked;
+  selected = e.target.checked ? 'live' : selected === 'live' ? null : selected;
+  syncSelection(); requestRender(); commit();
+};
+$('liveStyle').onchange = (e) => { state.live.style = e.target.value; requestRender(); commit(); };
+$('liveLabel').onchange = (e) => { state.live.label = e.target.value; requestRender(); commit(); };
+$('btnLivePos').onclick = () => {
+  Object.assign(state.live, { x: DEFAULT_LIVE_BOX.x, y: liveDefaultY(), h: DEFAULT_LIVE_BOX.h, visible: true });
+  selected = 'live'; syncUI(); requestRender(); commit();
+};
+
 $('textInput').addEventListener('input', (e) => { state.text.value = e.target.value; requestRender(); commitSoon(); });
 $('textOutline').onchange = (e) => { state.text.outline = e.target.checked; requestRender(); commit(); };
 $('textBaseline').addEventListener('input', (e) => { state.text.baseline = +e.target.value; requestRender(); commitSoon(); });
@@ -765,6 +845,9 @@ function syncUI() {
   $('textOutline').checked = state.text.outline;
   $('textBaseline').value = state.text.baseline;
   $('logoVisible').checked = state.logo.visible;
+  $('liveVisible').checked = state.live.visible;
+  $('liveStyle').value = state.live.style;
+  $('liveLabel').value = state.live.label;
   $('frameThickness').value = state.frame.thickness;
   $('frameRadius').value = state.frame.radius;
   $('frameAngle').value = state.frame.angle;
