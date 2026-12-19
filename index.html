@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThumbZauber</title>
+  <meta name="description" content="Editor de miniaturas para YouTube por capas: fondo, sujeto, marco, logo y texto.">
+  <link rel="icon" href="assets/tk-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Corben:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="assets/tk-logo.png" alt=""><span>Thumb<b>Zauber</b></span></div>
+    <div class="actions">
+      <button id="btnNew" title="Empezar una miniatura nueva">Nueva</button>
+      <button id="btnOpen" title="Abrir un archivo .thumbz">Abrir…</button>
+      <button id="btnSave" title="Guardar el proyecto editable (.thumbz)">Guardar proyecto</button>
+      <span class="sep"></span>
+      <button id="btnUndo" class="icon" title="Deshacer (Ctrl+Z)">↶</button>
+      <button id="btnRedo" class="icon" title="Rehacer (Ctrl+Y)">↷</button>
+      <span class="sep"></span>
+      <select id="exportSize" title="Resolución de exportación">
+        <option value="1">1280×720</option>
+        <option value="1.5">1920×1080</option>
+      </select>
+      <button id="btnPng" class="primary">Exportar PNG</button>
+      <button id="btnJpg" title="JPG: archivo más liviano">JPG</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-wrap">
+      <div class="stage" id="stage">
+        <canvas id="canvas" width="1280" height="720"></canvas>
+        <div class="drop-hint" id="dropHint">Soltá la imagen</div>
+      </div>
+      <div class="below">
+        <p class="hint">
+          Arrastrá para mover · esquinas para escalar · rueda = zoom · flechas = ajuste fino (Shift ×10) ·
+          <b>Ctrl+V</b> pega una imagen en la capa seleccionada · podés soltar imágenes sobre cada capa
+        </p>
+        <figure class="yt-preview">
+          <canvas id="mini" width="336" height="189"></canvas>
+          <figcaption>Así se ve en YouTube</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="layer" data-layer="text">
+        <header><span class="num">5</span>Texto <small>opcional</small></header>
+        <div class="body">
+          <input id="textInput" type="text" placeholder="Escribí el título…" maxlength="80" autocomplete="off">
+          <label class="check"><input type="checkbox" id="textOutline"> Contorno y sombra</label>
+          <label class="range">Posición vertical <input type="range" id="textBaseline" min="0.7" max="0.95" step="0.005"></label>
+          <div class="font-row">
+            <span id="fontStatus" class="muted">Cargando fuente…</span>
+            <button id="btnFont" class="link">Usar otra fuente…</button>
+            <button id="btnFontReset" class="link" hidden>Quitar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer selectable" data-layer="logo" data-drop="logo">
+        <header><span class="num">4</span>Logo <small>opcional</small>
+          <label class="check right" onclick="event.stopPropagation()"><input type="checkbox" id="logoVisible"> visible</label>
+        </header>
+        <div class="body buttons">
+          <button id="btnLogo">Cambiar logo…</button>
+          <button id="btnLogoReset">Logo TK</button>
+          <button id="btnLogoPos">Posición por defecto</button>
+        </div>
+      </div>
+
+      <div class="layer" data-layer="frame">
+        <header><span class="num">3</span>Marco <small>siempre</small></header>
+        <div class="body">
+          <label class="range">Grosor <input type="range" id="frameThickness" min="0" max="48" step="1"></label>
+          <label class="range">Redondeo interior <input type="range" id="frameRadius" min="0" max="80" step="1"></label>
+          <label class="range">Ángulo del degradado <input type="range" id="frameAngle" min="0" max="360" step="5"></label>
+          <div class="colors">
+            <label>Inicio <input type="color" id="frameColorA"></label>
+            <label>Fin <input type="color" id="frameColorB"></label>
+            <button id="btnFrameReset" class="link">Restaurar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer selectable" data-layer="subject" data-drop="subject">
+        <header><span class="num">2</span>Sujeto <small>opcional</small></header>
+        <div class="body buttons">
+          <button id="btnSubject">Cargar sujeto…</button>
+          <button id="btnSubjectFit" data-needs="subject">Ajustar alto</button>
+          <button id="btnSubjectFlip" data-needs="subject">Voltear</button>
+          <button id="btnSubjectRemove" data-needs="subject" class="danger">Quitar</button>
+        </div>
+      </div>
+
+      <div class="layer selectable" data-layer="bg" data-drop="bg">
+        <header><span class="num">1</span>Fondo <small>obligatorio</small></header>
+        <div class="body buttons">
+          <button id="btnBg">Cargar fondo…</button>
+          <button id="btnBgCover" data-needs="bg">Cubrir todo</button>
+        </div>
+      </div>
+
+      <p class="foot muted">
+        Todo se guarda solo en este navegador. Usá <b>Guardar proyecto</b> para tener un
+        archivo <code>.thumbz</code> que podés volver a abrir y editar.
+      </p>
+    </aside>
+  </main>
+
+  <input type="file" id="fileImage" accept="image/*" hidden>
+  <input type="file" id="fileProject" accept=".thumbz,application/json" hidden>
+  <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" hidden>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
