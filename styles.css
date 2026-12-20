@@ -190,3 +190,11 @@ code { background: #2a2a30; padding: 1px 5px; border-radius: 4px; }
   .stage, .below { width: 100%; }
   .below { flex-direction: column; align-items: center; }
 }
+
+/* slider horizontal del sujeto */
+.slide-x { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; font-size: 12.5px; }
+.slide-row { display: flex; align-items: center; gap: 6px; }
+.slide-row input[type="range"] { flex: 1; }
+.slide-row input[type="range"]:disabled { opacity: .35; }
+.slide-row .edge { color: var(--muted); font-size: 10px; }
+.slide-row button.dim { opacity: .45; }

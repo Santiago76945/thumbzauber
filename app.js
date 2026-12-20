@@ -501,6 +501,7 @@ function render() {
   ctx.clearRect(0, 0, W, H);
   drawComposition(ctx);
   drawMini();
+  syncSubjectSlider();
   drawEmptyHint(ctx);
   drawSelection(ctx, W / cv.getBoundingClientRect().width || 1);
 }
@@ -736,6 +737,31 @@ $('btnSubjectFit').onclick = () => {
   const L = state.subject; if (!L) return;
   Object.assign(L, subjectBox(L.nw, L.nh)); selected = 'subject'; syncSelection(); requestRender(); commit();
 };
+// posición horizontal del sujeto: el slider maneja el centro del sujeto (0 = borde izq., 1280 = borde der.)
+const subjectInput = $('subjectX');
+subjectInput.addEventListener('input', () => {
+  const L = state.subject; if (!L) return;
+  let cx = +subjectInput.value;
+  if (Math.abs(cx - W / 2) < 14) { cx = W / 2; subjectInput.value = cx; } // imán al centro
+  L.x = cx - L.w / 2;
+  requestRender(); commitSoon();
+});
+function centerSubject() {
+  const L = state.subject; if (!L) return;
+  L.x = (W - L.w) / 2;
+  requestRender(); commit();
+}
+subjectInput.addEventListener('dblclick', centerSubject);
+let sliding = false;
+subjectInput.addEventListener('pointerdown', () => { sliding = true; });
+window.addEventListener('pointerup', () => { sliding = false; });
+$('btnSubjectCenter').onclick = centerSubject;
+function syncSubjectSlider() {
+  const L = state.subject;
+  if (L && !sliding) subjectInput.value = Math.round(L.x + L.w / 2);
+  $('btnSubjectCenter').classList.toggle('dim', !L || Math.abs(L.x + L.w / 2 - W / 2) < 0.5);
+}
+
 $('btnSubjectFlip').onclick = () => {
   if (!state.subject) return;
   state.subject.flip = !state.subject.flip; requestRender(); commit();
